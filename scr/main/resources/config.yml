@@ -1,0 +1,56 @@
+# Впишите ники игроков в нужные скобки []
+# Пример:
+# ban: [Player1, Player2]
+ban: []
+mute: []
+kick: []
+creative: []
+give: []
+
+settings:
+  # В какой режим переводить игрока, если ему запрещён креатив, но он в нём находится
+  creative-fallback-gamemode: "SURVIVAL"
+  # Если true — полностью скрывает /gamemode и /gm из подсказок игроку из списка creative
+  hide-gamemode-command-completely: false
+
+# Команды, которые будут скрываться из автодополнения и блокироваться при вводе
+commands:
+  ban:
+    - ban
+    - ban-ip
+    - tempban
+    - tempbanip
+    - eban
+    - etempban
+    - litebans:ban
+    - litebans:tempban
+  mute:
+    - mute
+    - tempmute
+    - emute
+    - etempmute
+    - litebans:mute
+    - litebans:tempmute
+  kick:
+    - kick
+    - kickall
+    - ekick
+    - litebans:kick
+  creative:
+    - gmc
+    - egmc
+    - gamemode
+    - gm
+  give:
+    - give
+    - minecraft:give
+    - egive
+    - i
+    - item
+
+messages:
+  ban-denied: "&cВам запрещено использовать команды бана!"
+  mute-denied: "&cВам запрещено использовать команды мута!"
+  kick-denied: "&cВам запрещено использовать команды кика!"
+  creative-denied: "&cВам запрещено использовать креатив!"
+  give-denied: "&cВам запрещено использовать выдачу предметов (/give)!"
