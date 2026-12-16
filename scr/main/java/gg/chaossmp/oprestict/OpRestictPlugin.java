@@ -1,3 +1,8 @@
+
+
+
+Значок JAVA
+OpRestrictPlugin
 package gg.chaossmp.oprestrict;
 
 import net.kyori.adventure.text.Component;
@@ -33,18 +38,24 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
     private final Set<String> restrictedKick = ConcurrentHashMap.newKeySet();
     private final Set<String> restrictedCreative = ConcurrentHashMap.newKeySet();
     private final Set<String> restrictedGive = ConcurrentHashMap.newKeySet();
+    private final Set<String> restrictedNoOp = ConcurrentHashMap.newKeySet();
 
     private final Set<String> banCommands = new HashSet<>();
     private final Set<String> muteCommands = new HashSet<>();
     private final Set<String> kickCommands = new HashSet<>();
     private final Set<String> creativeCommands = new HashSet<>();
     private final Set<String> giveCommands = new HashSet<>();
+    private final Set<String> opCommands = new HashSet<>();
 
     private String msgBanDenied;
     private String msgMuteDenied;
     private String msgKickDenied;
     private String msgCreativeDenied;
     private String msgGiveDenied;
+    private String msgOpDenied;
+
+    private boolean blockOpForAllRestricted = true;
+    private boolean blockOpCommands = true;
 
     @Override
     public void onEnable() {
@@ -55,6 +66,8 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
         if (cmd != null) {
             cmd.setExecutor(this);
             cmd.setTabCompleter(this);
+        } else {
+            getLogger().warning("Команда 'oprestrict' не найдена в plugin.yml!");
         }
 
         Bukkit.getPluginManager().registerEvents(this, this);
@@ -72,71 +85,51 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
         reloadConfig();
         FileConfiguration cfg = getConfig();
 
-        restrictedBan.clear();
-        for (String name : cfg.getStringList("ban")) {
-            if (name != null && !name.isBlank()) {
-                restrictedBan.add(name.trim().toLowerCase(Locale.ROOT));
-            }
+        loadNameSet(cfg, "ban", restrictedBan);
+        loadNameSet(cfg, "mute", restrictedMute);
+        loadNameSet(cfg, "kick", restrictedKick);
+        loadNameSet(cfg, "creative", restrictedCreative);
+        loadNameSet(cfg, "give", restrictedGive);
+        loadNameSet(cfg, "no-op", restrictedNoOp);
+
+        loadCommandSet(cfg, "commands.ban", banCommands);
+        loadCommandSet(cfg, "commands.mute", muteCommands);
+        loadCommandSet(cfg, "commands.kick", kickCommands);
+        loadCommandSet(cfg, "commands.creative", creativeCommands);
+        loadCommandSet(cfg, "commands.give", giveCommands);
+        loadCommandSet(cfg, "commands.op", opCommands);
+
+        if (opCommands.isEmpty()) {
+            opCommands.addAll(List.of("op", "minecraft:op", "deop", "minecraft:deop", "eop", "edeop"));
         }
 
-        restrictedMute.clear();
-        for (String name : cfg.getStringList("mute")) {
-            if (name != null && !name.isBlank()) {
-                restrictedMute.add(name.trim().toLowerCase(Locale.ROOT));
-            }
-        }
-
-        restrictedKick.clear();
-        for (String name : cfg.getStringList("kick")) {
-            if (name != null && !name.isBlank()) {
-                restrictedKick.add(name.trim().toLowerCase(Locale.ROOT));
-            }
-        }
-
-        restrictedCreative.clear();
-        for (String name : cfg.getStringList("creative")) {
-            if (name != null && !name.isBlank()) {
-                restrictedCreative.add(name.trim().toLowerCase(Locale.ROOT));
-            }
-        }
-
-        restrictedGive.clear();
-        for (String name : cfg.getStringList("give")) {
-            if (name != null && !name.isBlank()) {
-                restrictedGive.add(name.trim().toLowerCase(Locale.ROOT));
-            }
-        }
-
-        banCommands.clear();
-        for (String c : cfg.getStringList("commands.ban")) {
-            banCommands.add(normalizeCommandName(c));
-        }
-
-        muteCommands.clear();
-        for (String c : cfg.getStringList("commands.mute")) {
-            muteCommands.add(normalizeCommandName(c));
-        }
-
-        kickCommands.clear();
-        for (String c : cfg.getStringList("commands.kick")) {
-            kickCommands.add(normalizeCommandName(c));
-        }
-
-        creativeCommands.clear();
-        for (String c : cfg.getStringList("commands.creative")) {
-            creativeCommands.add(normalizeCommandName(c));
-        }
-
-        giveCommands.clear();
-        for (String c : cfg.getStringList("commands.give")) {
-            giveCommands.add(normalizeCommandName(c));
-        }
+        blockOpForAllRestricted = cfg.getBoolean("settings.block-op-for-all-restricted", true);
+        blockOpCommands = cfg.getBoolean("settings.block-op-commands", true);
 
         msgBanDenied = cfg.getString("messages.ban-denied", "&cВам запрещено использовать команды бана!");
         msgMuteDenied = cfg.getString("messages.mute-denied", "&cВам запрещено использовать команды мута!");
         msgKickDenied = cfg.getString("messages.kick-denied", "&cВам запрещено использовать команды кика!");
         msgCreativeDenied = cfg.getString("messages.creative-denied", "&cВам запрещено использовать креатив!");
         msgGiveDenied = cfg.getString("messages.give-denied", "&cВам запрещено использовать выдачу предметов (/give)!");
+        msgOpDenied = cfg.getString("messages.op-denied", "&cВам запрещено выдавать или снимать OP другим игрокам и твинкам!");
+    }
+
+    private void loadNameSet(FileConfiguration cfg, String path, Set<String> target) {
+        target.clear();
+        for (String name : cfg.getStringList(path)) {
+            if (name != null && !name.isBlank()) {
+                target.add(name.trim().toLowerCase(Locale.ROOT));
+            }
+        }
+    }
+
+    private void loadCommandSet(FileConfiguration cfg, String path, Set<String> target) {
+        target.clear();
+        for (String c : cfg.getStringList(path)) {
+            if (c != null && !c.isBlank()) {
+                target.add(normalizeCommandName(c));
+            }
+        }
     }
 
     public void saveSettingsToConfig() {
@@ -146,7 +139,25 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
         cfg.set("kick", new ArrayList<>(restrictedKick));
         cfg.set("creative", new ArrayList<>(restrictedCreative));
         cfg.set("give", new ArrayList<>(restrictedGive));
+        cfg.set("no-op", new ArrayList<>(restrictedNoOp));
         saveConfig();
+    }
+
+    private boolean isOpGrantBlockedFor(String playerLower) {
+        if (!blockOpCommands) {
+            return false;
+        }
+        if (restrictedNoOp.contains(playerLower)) {
+            return true;
+        }
+        if (!blockOpForAllRestricted) {
+            return false;
+        }
+        return restrictedBan.contains(playerLower)
+                || restrictedMute.contains(playerLower)
+                || restrictedKick.contains(playerLower)
+                || restrictedCreative.contains(playerLower)
+                || restrictedGive.contains(playerLower);
     }
 
     private void refreshAllOnlinePlayers() {
@@ -161,7 +172,10 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
         if (restrictedCreative.contains(low) && player.getGameMode() == GameMode.CREATIVE) {
             GameMode fallback = GameMode.SURVIVAL;
             try {
-                fallback = GameMode.valueOf(getConfig().getString("settings.creative-fallback-gamemode", "SURVIVAL").toUpperCase(Locale.ROOT));
+                fallback = GameMode.valueOf(
+                        getConfig().getString("settings.creative-fallback-gamemode", "SURVIVAL")
+                                .toUpperCase(Locale.ROOT)
+                );
             } catch (IllegalArgumentException ignored) {
             }
             player.setGameMode(fallback);
@@ -219,6 +233,9 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
         if (restrictedGive.contains(playerLower) && giveCommands.contains(label)) {
             return true;
         }
+        if (isOpGrantBlockedFor(playerLower) && opCommands.contains(label)) {
+            return true;
+        }
         if (restrictedCreative.contains(playerLower)) {
             if (creativeCommands.contains(label) && !label.equals("gamemode") && !label.equals("gm")) {
                 return true;
@@ -262,6 +279,12 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
         if (restrictedGive.contains(low) && matchesCommandSet(msg, giveCommands)) {
             event.setCancelled(true);
             player.sendMessage(color(msgGiveDenied));
+            return;
+        }
+        if (isOpGrantBlockedFor(low) && matchesCommandSet(msg, opCommands)) {
+            event.setCancelled(true);
+            player.sendMessage(color(msgOpDenied));
+            getLogger().warning("Игрок " + player.getName() + " пытался выполнить команду OP: " + msg);
             return;
         }
         if (restrictedCreative.contains(low) && matchesCommandSet(msg, creativeCommands)) {
@@ -314,6 +337,7 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
             sender.sendMessage(color("&7kick: &f" + formatSet(restrictedKick)));
             sender.sendMessage(color("&7creative: &f" + formatSet(restrictedCreative)));
             sender.sendMessage(color("&7give: &f" + formatSet(restrictedGive)));
+            sender.sendMessage(color("&7no-op: &f" + formatSet(restrictedNoOp)));
             return true;
         }
 
@@ -324,7 +348,7 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
 
             Set<String> targetSet = getCategorySet(category);
             if (targetSet == null) {
-                sender.sendMessage(color("&cНеизвестная категория. Доступны: &eban, mute, kick, creative, give"));
+                sender.sendMessage(color("&cНеизвестная категория. Доступны: &eban, mute, kick, creative, give, no-op"));
                 return true;
             }
 
@@ -360,6 +384,7 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
             case "kick" -> restrictedKick;
             case "creative" -> restrictedCreative;
             case "give" -> restrictedGive;
+            case "no-op", "noop", "op" -> restrictedNoOp;
             default -> null;
         };
     }
@@ -370,8 +395,8 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
 
     private void sendHelp(CommandSender sender) {
         sender.sendMessage(color("&8&m--- &cКОМАНДЫ OPRESTRICT &8&m---"));
-        sender.sendMessage(color("&e/oprestrict add <ban|mute|kick|creative|give> <ник> &7— ограничить игрока"));
-        sender.sendMessage(color("&e/oprestrict remove <ban|mute|kick|creative|give> <ник> &7— снять ограничение"));
+        sender.sendMessage(color("&e/oprestrict add <ban|mute|kick|creative|give|no-op> <ник> &7— ограничить игрока"));
+        sender.sendMessage(color("&e/oprestrict remove <ban|mute|kick|creative|give|no-op> <ник> &7— снять ограничение"));
         sender.sendMessage(color("&e/oprestrict list &7— показать списки ограничений"));
         sender.sendMessage(color("&e/oprestrict reload &7— перезагрузить config.yml"));
     }
@@ -385,7 +410,7 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
             return filter(List.of("add", "remove", "list", "reload"), args[0]);
         }
         if (args.length == 2 && (args[0].equalsIgnoreCase("add") || args[0].equalsIgnoreCase("remove"))) {
-            return filter(List.of("ban", "mute", "kick", "creative", "give"), args[1]);
+            return filter(List.of("ban", "mute", "kick", "creative", "give", "no-op"), args[1]);
         }
         if (args.length == 3 && (args[0].equalsIgnoreCase("add") || args[0].equalsIgnoreCase("remove"))) {
             if (args[0].equalsIgnoreCase("remove")) {
@@ -408,3 +433,4 @@ public final class OpRestrictPlugin extends JavaPlugin implements Listener, Comm
         return LEGACY.deserialize(text.replace('&', '§'));
     }
 }
+Аналіз
