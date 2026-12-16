@@ -1,5 +1,5 @@
 name: OpRestrict
-version: 1.2.0
+version: ${version}
 main: gg.chaossmp.oprestrict.OpRestrictPlugin
 api-version: '1.21'
 author: ChaosSMP
