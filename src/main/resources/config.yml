@@ -1,0 +1,71 @@
+# Впишите ники игроков в нужные скобки []
+# Пример:
+# ban: [Player1, Player2]
+ban: []
+mute: []
+kick: []
+creative: []
+give: []
+# Игроки, которым ЗАПРЕЩЕНО выдавать /op или /deop другим игрокам (в т.ч. на твинки)
+no-op: []
+
+settings:
+  # В какой режим переводить игрока, если ему запрещён креатив, но он в нём находится
+  creative-fallback-gamemode: "SURVIVAL"
+  # Если true — полностью скрывает /gamemode и /gm из подсказок игроку из списка creative
+  hide-gamemode-command-completely: false
+  # Блокировать ли всем игрокам из списков ограничений (или только тем, кто в no-op) выдачу /op
+  # Если true — любой игрок из ban/mute/kick/creative/give/no-op не сможет выдать /op другому игроку или твинку
+  block-op-for-all-restricted: true
+  # Ограничивать ли выдачу OP и на свои твинки / других игроков через команды /op, /deop, /minecraft:op, /eo, /lp, /luckperms, /pex
+  block-op-commands: true
+
+# Команды, которые будут скрываться из автодополнения и блокироваться при вводе
+commands:
+  ban:
+    - ban
+    - ban-ip
+    - tempban
+    - tempbanip
+    - eban
+    - etempban
+    - litebans:ban
+    - litebans:tempban
+  mute:
+    - mute
+    - tempmute
+    - emute
+    - etempmute
+    - litebans:mute
+    - litebans:tempmute
+  kick:
+    - kick
+    - kickall
+    - ekick
+    - litebans:kick
+  creative:
+    - gmc
+    - egmc
+    - gamemode
+    - gm
+  give:
+    - give
+    - minecraft:give
+    - egive
+    - i
+    - item
+  op:
+    - op
+    - minecraft:op
+    - deop
+    - minecraft:deop
+    - eop
+    - edeop
+
+messages:
+  ban-denied: "&cВам запрещено использовать команды бана!"
+  mute-denied: "&cВам запрещено использовать команды мута!"
+  kick-denied: "&cВам запрещено использовать команды кика!"
+  creative-denied: "&cВам запрещено использовать креатив!"
+  give-denied: "&cВам запрещено использовать выдачу предметов (/give)!"
+  op-denied: "&cВам запрещено выдавать или снимать OP другим игрокам и твинкам!"
