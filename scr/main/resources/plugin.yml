@@ -3,7 +3,7 @@ version: ${version}
 main: gg.chaossmp.oprestrict.OpRestrictPlugin
 api-version: '1.21'
 author: ChaosSMP
-description: Ограничение прав на бан, мут, кик, креатив и /give для OP-игроков через config.yml
+description: Ограничение прав на бан, мут, кик, креатив, /give и выдачу OP для OP-игроков через config.yml
 
 commands:
   oprestrict:
